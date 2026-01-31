@@ -1,5 +1,47 @@
 import os
 
+def sort_sounds_musically(sounds):
+    """Sort sounds in musical order (pitch-based for notes, alphabetical for others)"""
+    
+    # Define note order
+    note_order = ['c', 'd', 'e', 'f', 'g', 'a', 'b']
+    
+    def get_sort_key(sound):
+        name = sound.name.lower()
+        
+        # Check if it's a musical note (has octave number)
+        # Possible formats: "c1", "c1#", "c#1"
+        
+        # First, check if there's a digit (octave)
+        octave = None
+        for char in name:
+            if char.isdigit():
+                octave = int(char)
+                break
+        
+        if octave is None:
+            # Not a note - sort alphabetically after notes
+            return (1, name)
+        
+        # Extract note letter (first character)
+        note = name[0]
+        
+        # Check for sharp symbol anywhere in the name
+        is_sharp = '#' in name
+        
+        # Create sort key: (octave, note_position, is_sharp)
+        try:
+            note_pos = note_order.index(note)
+            # Sharp notes come after their natural note
+            sharp_offset = 0.5 if is_sharp else 0
+            return (0, octave, note_pos + sharp_offset)
+        except ValueError:
+            # Note letter not in note_order, sort alphabetically
+            return (1, name)
+    
+    return sorted(sounds, key=get_sort_key)
+
+
 class Sound:
     def __init__(self, name, file_path, category):
         self.name = name
@@ -14,6 +56,7 @@ class SoundLibrary:
     def __init__(self, samples_directory="samples"):
         self.sounds = []
         self.load_from_directory(samples_directory)
+        self.sounds = sort_sounds_musically(self.sounds)
     
     def load_from_directory(self, directory):
         """Scan directory and create Sound objects"""
@@ -26,7 +69,7 @@ class SoundLibrary:
                         file_path = os.path.join(category_path, filename)
                         sound = Sound(name, file_path, category)
                         self.sounds.append(sound)
-    
+
     def get_all_sounds(self):
         return self.sounds
     
